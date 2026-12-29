@@ -1,1 +1,4 @@
 herbpai-env/
+runs/
+my_data/
+__pycache__/

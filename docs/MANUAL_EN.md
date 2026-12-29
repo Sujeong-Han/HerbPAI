@@ -26,6 +26,7 @@ images takes a single command.
 8. [Finding your results](#8-finding-your-results)
 9. [Using HerbPAI again later](#9-using-herbpai-again-later)
 10. [Troubleshooting](#10-troubleshooting)
+11. [Adapting HerbPAI to your collection](#11-adapting-herbpai-to-your-collection)
 
 ---
 
@@ -355,9 +356,20 @@ See *Adjusting the border* in step 7.
 
 **2) The specimen region itself is detected wrongly** → a known limitation,
 especially on grey or beige backgrounds. See *Limitations* in the
-[README](../README.md).
+[README](../README.md). If it happens on many of your images, see
+[step 11](#11-adapting-herbpai-to-your-collection).
 
 ### Something else
 
 Please [open an issue](https://github.com/Sujeong-Han/HerbPAI/issues) and
 include the full error message you saw in the terminal.
+
+---
+
+## 11. Adapting HerbPAI to your collection
+
+*Optional.* If HerbPAI often makes mistakes on your images, you can train it
+further on about 100 images whose boxes you have corrected in **LabelImg**, a
+free program. The training step needs an NVIDIA GPU.
+
+Follow the separate guide: **[English](FINETUNE_EN.md)** · **[한국어](FINETUNE_KO.md)**

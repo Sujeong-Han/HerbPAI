@@ -228,6 +228,30 @@ HerbPAI performs best on standard herbarium sheet layouts. Known failure cases:
   removed.
 
 Please check the output visually before using it for downstream training.
+If the results on your collection are not good enough, you can adapt the model —
+see the next section.
+
+---
+
+## Adapting HerbPAI to your collection
+
+Fine-tune the model with a small set of corrected images (about 100 is a good
+start). You correct the boxes in [LabelImg](https://pypi.org/project/labelImg/),
+a free program that keeps your images on your own computer. Training needs an
+NVIDIA GPU.
+
+```bash
+# 1. Draft the labels with the current model
+python finetune.py prelabel --source my_images --data my_data
+
+# 2. Correct the boxes in LabelImg (installed separately, see the guide)
+labelImg my_data/images my_data/classes.txt my_data/labels
+
+# 3. Fine-tune, then compare the model before and after
+python finetune.py train --data my_data
+```
+
+Step-by-step guide: **[English](docs/FINETUNE_EN.md)** · **[한국어](docs/FINETUNE_KO.md)**
 
 ---
 

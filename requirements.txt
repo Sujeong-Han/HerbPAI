@@ -12,7 +12,7 @@ torchvision>=0.8.1
 numpy>=1.18.5,<2
 
 opencv-python-headless>=4.1.1
-Pillow>=7.1.2
+Pillow>=8.0.0
 PyYAML>=5.3.1
 requests>=2.23.0
 scipy>=1.4.1
@@ -22,6 +22,12 @@ seaborn>=0.11.0
 matplotlib>=3.2.2
 psutil
 ipython
+
+# pkg_resources (used by utils/general.py) was removed from newer setuptools.
+setuptools<81
+
+# --- Fine-tuning (finetune.py) ---
+tensorboard
 
 # --- Web demo (app.py / Hugging Face Space) ---
 # Not needed for local batch processing with detect_dual.py.
