@@ -251,11 +251,13 @@ def train(opt):
     print(f'{"":34}{"before":>8}{"after":>8}{"change":>9}')
     for m, b, a in rows:
         print(f'{m:34}{b:8.3f}{a:8.3f}{a - b:+9.3f}')
-    better = after['mAP50-95'] > before['mAP50-95']
-    say(('The fine-tuned model scored higher overall. Use it with:\n'
-         f'python detect_dual.py --weights "{tuned}" --source my_images --name result') if better else
-        'The fine-tuned model did not score higher. Keep using the original best.pt,\n'
-        'and try adding more corrected images or running with --train-all.')
+    change = after['mAP50-95'] - before['mAP50-95']
+    if change >= 0.01:
+        say(f'The fine-tuned model scored higher overall. Try it with:\n'
+            f'python detect_dual.py --weights "{tuned}" --source my_images --name result')
+    else:
+        say(('The two models scored about the same.' if change > -0.01 else 'The fine-tuned model scored lower.') +
+            ' Keep using the original best.pt,\nand try adding more corrected images or running with --train-all.')
     print(f'Saved: {out / "comparison.csv"}')
 
 
