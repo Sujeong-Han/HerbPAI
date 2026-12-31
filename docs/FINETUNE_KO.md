@@ -1,113 +1,111 @@
-# HerbPAI를 내 표본 이미지에 맞추기 (fine-tuning)
+# 내 표본 이미지에 맞게 HerbPAI 학습시키기 (fine-tuning)
 
-HerbPAI의 기본 모델이 내 표본관 이미지에서 잘 맞지 않을 때, 이미지 약 100장의 라벨을 직접 고쳐서 모델을 추가로 학습시키는 방법입니다. 코딩은 필요 없고, 아래 명령을 복사해 붙여넣으면 됩니다.
+> 학습이 필요한지 아직 모르겠다면 [새 표본 이미지가 생겼을 때](NEW_DATA_KO.md)를 먼저 보세요.
 
-## 먼저 확인하세요
-
-기본 모델로 이미지 20장 정도를 처리해 보세요. 결과가 만족스러우면 fine-tuning은 필요 없습니다.
+HerbPAI가 내 표본 이미지에서 자주 틀린다면, 틀린 박스를 고쳐서 다시 가르칠 수 있습니다. 코딩은 필요 없습니다. **기억할 명령은 하나**입니다.
 
 ```bash
-python detect_dual.py --weights best.pt --source my_images --name check
+python finetune.py
 ```
 
-## 준비물
+실행하면 메뉴가 나오고, 다음에 할 일을 알려줍니다. 중간에 꺼도 다시 실행하면 이어서 할 수 있습니다.
 
-- **원본 표본 이미지 약 100장.** HerbPAI로 처리한 결과물이 아니라 원본이어야 합니다. 잘못 처리되는 이미지를 골고루 포함하세요.
-- **NVIDIA GPU가 있는 컴퓨터.** 3단계(학습)에만 필요합니다. 1~2단계는 일반 노트북에서도 됩니다.
-- **HerbPAI 설치.** [매뉴얼](MANUAL_EN.md)대로 설치한 뒤, HerbPAI 폴더에서 다음을 한 번 실행합니다.
+| 순서 | 할 일 | 필요한 컴퓨터 |
+|---|---|---|
+| 1 | 이미지를 넣으면 모델이 박스를 그립니다 | 일반 노트북 |
+| 2 | 틀린 박스를 직접 고칩니다 | 일반 노트북 |
+| 3 | 다시 학습시키고 전후 점수를 비교합니다 | NVIDIA GPU 권장 (CPU도 되지만 느림) |
+
+## 시작하기 전에
+
+**학습시킬 이미지를 한 폴더에 모으세요.** HerbPAI로 처리한 결과물이 아니라 **원본**이어야 합니다. 정해진 장수는 없지만, 반복해서 틀리는 모습이 골고루 들어가야 합니다. 최소 5장이 필요하고, 많을수록 점수를 믿을 수 있습니다.
+
+**프로그램을 준비하세요 (처음 한 번만).** [매뉴얼](MANUAL_EN.md)대로 HerbPAI를 설치한 뒤, HerbPAI 폴더에서 실행합니다.
 
 ```bash
+conda activate herbpai
 git pull
 git lfs pull
 pip install -r requirements.txt
 ```
 
-## 1단계. 자동 라벨 만들기
-
-원본 이미지가 든 폴더 이름을 `my_images` 자리에 넣으세요.
-
-```bash
-python finetune.py prelabel --source my_images --data my_data
-```
-
-현재 모델이 찾은 박스가 저장됩니다. 원본 폴더는 바뀌지 않습니다.
-
-```
-my_data/
-├── images/       원본 이미지 사본
-├── labels/       고쳐야 할 라벨
-├── prelabels/    자동 라벨 원본 보관용 (건드리지 마세요)
-└── classes.txt   클래스 12개 목록 (건드리지 마세요)
-```
-
-## 2단계. 라벨 고치기
-
-무료 프로그램 **LabelImg**를 기준으로 설명합니다.
-
-**설치 (처음 한 번만).** LabelImg는 최신 Python에서 박스를 그리다 꺼질 수 있어서, HerbPAI와 별도로 Python 3.9 환경에 설치합니다.
+박스를 고치는 프로그램 LabelImg는 따로 설치합니다.
 
 ```bash
 conda create -n labelimg python=3.9 -y
 conda activate labelimg
 pip install labelImg
-```
-
-**실행.** HerbPAI 폴더에서 아래 명령을 그대로 실행하세요. 이미지, 클래스 목록, 라벨 폴더가 한 번에 연결됩니다.
-
-```bash
-conda activate labelimg
-labelImg my_data/images my_data/classes.txt my_data/labels
-```
-
-**수정.** 1단계에서 만든 박스가 이미지 위에 보입니다. 왼쪽 저장 형식 버튼이 `YOLO`인지 확인하고 한 장씩 고칩니다.
-
-- 위치가 틀린 박스는 옮기거나 크기를 조절합니다.
-- 잘못 잡힌 박스는 선택해서 지웁니다(`Delete`).
-- **빠진 박스는 새로 그립니다**(`W`). 빠진 것을 그대로 두면 모델이 "여기엔 아무것도 없다"고 배웁니다.
-- 저장(`Ctrl+S`, Mac은 `Cmd+S`)한 뒤 다음 이미지로 넘어갑니다(`D`). 이전 이미지는 `A`입니다.
-
-모두 고쳤으면 LabelImg를 닫고 HerbPAI 환경으로 돌아옵니다.
-
-```bash
 conda activate herbpai
 ```
 
-클래스 이름은 추가하거나 바꾸지 마세요. HerbPAI는 `Specimen`이라는 이름으로 식물 영역을 찾습니다.
+## 1단계. 이미지 넣기
 
-**다른 프로그램을 쓰고 싶다면** YOLO 형식의 사각형 박스로 저장할 수 있으면 됩니다. 클래스 순서를 `my_data/classes.txt`와 똑같이 맞추고, 완성된 `.txt` 파일을 이미지와 같은 이름으로 `my_data/labels`에 넣으세요. 웹 서비스를 쓸 때는 표본 이미지가 외부에 공개되지 않는지 먼저 확인하세요.
+```bash
+python finetune.py
+```
+
+이미지 폴더를 물어보면 **폴더를 터미널 창으로 끌어다 놓고** Enter를 누르세요. 모델이 박스를 그려 `my_data` 폴더에 저장합니다. 원본 이미지는 바뀌지 않습니다.
+
+끝나면 이런 메뉴가 나옵니다.
+
+```
+40 images in .../my_data
+0 of them have corrected boxes
+
+  1  Add more images                              이미지 추가
+  2  Correct the boxes in LabelImg                박스 고치기
+  3  Train and compare (a GPU is recommended)     학습하고 비교하기
+  4  Add a new name (for objects that ...)        새 이름 추가
+  q  Quit                                         끝내기
+```
+
+## 2단계. 박스 고치기
+
+메뉴에서 **2**를 누르면 LabelImg가 열립니다. 아래 그림처럼 고치면 됩니다.
+
+![모델이 그린 박스와 고친 박스](images/finetune_labels.webp)
+
+왼쪽에서 모델은 배경의 격자무늬를 자(`Ruler`)와 컬러 차트(`Color_palette`)로 잘못 봤습니다. 이런 박스는 지우고, 컬러 차트는 실제 크기에 맞게 다시 그렸습니다.
+
+| 하고 싶은 일 | 방법 |
+|---|---|
+| 잘못된 박스 지우기 | 박스를 클릭하고 `Delete` |
+| 크기나 위치 고치기 | 박스나 모서리를 끌기 |
+| **빠진 박스 그리기** | `W`를 누르고 끌어서 그린 뒤 이름 고르기 |
+| 틀린 이름 바꾸기 | 박스를 클릭하고 `Ctrl+E` (Mac은 `Cmd+E`) |
+| 저장하기 | `Ctrl+S` (Mac은 `Cmd+S`) |
+| 다음 / 이전 이미지 | `D` / `A` |
+
+꼭 지켜주세요.
+
+- **빠진 박스도 그려야 합니다.** 그냥 두면 모델이 "여기엔 아무것도 없다"고 배웁니다.
+- 이미지를 고칠 때마다 저장하세요.
+- 왼쪽의 저장 형식이 `YOLO`인지 확인하세요.
+- 이름은 목록에서 고르세요. 맞는 이름이 없으면 메뉴 4번으로 [새 이름을 추가](NEW_DATA_KO.md#맞는-이름이-없다면-새-이름-추가하기)하세요.
+
+다 고쳤으면 LabelImg를 닫습니다. 메뉴의 `corrected boxes` 숫자가 늘었으면 잘 저장된 것입니다.
 
 ## 3단계. 학습하고 비교하기
 
-```bash
-python finetune.py train --data my_data
-```
+NVIDIA GPU가 있는 컴퓨터를 권합니다. 지금 쓰는 컴퓨터에 없다면 `my_data` 폴더를 GPU 컴퓨터의 HerbPAI 폴더 안에 복사하고, 거기서 `python finetune.py`를 실행하세요. 이미지가 10장 안팎이면 CPU로도 해볼 만합니다. [CPU와 GPU의 차이](NEW_DATA_KO.md#gpu가-꼭-필요한가요)를 참고하세요.
 
-이 명령 하나가 아래 과정을 모두 처리합니다.
+메뉴에서 **3**을 누르고, 모든 이미지를 확인했다면 `y`를 누릅니다. GPU가 없으면 CPU로 학습할지 한 번 더 물어봅니다. 학습이 끝나면 전후 점수가 나옵니다.
 
-1. 라벨에 오류가 없는지 검사합니다.
-2. 이미지를 학습 60%, 검증 20%, 시험 20%로 나눕니다.
-3. 기존 모델의 점수를 잽니다.
-4. fine-tuning을 합니다.
-5. 새 모델의 점수를 재고 전후를 비교합니다.
-
-시험 이미지는 학습에 쓰지 않습니다. 나눈 결과는 `split.json`에 저장되어 다시 학습할 때도 그대로 쓰입니다. 나중에 추가한 이미지는 학습용으로만 들어갑니다.
-
-## 4단계. 새 모델 쓰기
-
-결과는 `my_data/runs/finetune/`에 저장됩니다. 다시 학습하면 `finetune2`, `finetune3`처럼 새 폴더가 생깁니다.
-
-| 파일 | 내용 |
+| 화면에 나온 말 | 뜻과 할 일 |
 |---|---|
-| `herbpai_finetuned.pt` | 새 모델 |
-| `comparison.csv` | 전후 점수 비교 |
+| `scored higher overall` | 좋아졌습니다. 새 모델을 써 보세요. |
+| `scored about the same` | 비슷합니다. 기존 모델을 계속 쓰거나 이미지를 더 고쳐 넣으세요. |
+| `scored lower` | 나빠졌습니다. 기존 모델을 쓰세요. |
 
-`mAP50-95`가 올랐다면 새 모델을 써 보세요. 점수는 0~1이며 높을수록 좋습니다.
+점수(`mAP50-95`)는 0~1이고 높을수록 좋습니다. 학습에 쓰지 않은 이미지 20%로 잽니다. 이미지가 적으면 점수가 우연히 달라질 수 있으니 결과 이미지도 직접 보세요.
+
+## 새 모델 쓰기
 
 ```bash
 python detect_dual.py --weights my_data/runs/finetune/herbpai_finetuned.pt --source my_images --name result
 ```
 
-점수가 오르지 않았다면 기존 `best.pt`를 계속 쓰세요. 시험 이미지가 적으면 작은 점수 차이는 우연일 수 있으니, 결과 이미지도 직접 확인하세요.
+`my_images` 자리에 처리할 이미지 폴더를 넣으세요. 점수표는 `my_data/runs/finetune/comparison.csv`에 있습니다. 다시 학습하면 `finetune2`, `finetune3` 폴더가 새로 생깁니다.
 
 ## 문제가 생기면
 
@@ -115,11 +113,24 @@ python detect_dual.py --weights my_data/runs/finetune/herbpai_finetuned.pt --sou
 |---|---|
 | `only a Git LFS pointer` | `git lfs install` 후 `git lfs pull`을 실행합니다. |
 | `No module named 'pkg_resources'` | `pip install "setuptools<81"`을 실행합니다. |
-| `No NVIDIA GPU found` | GPU가 있는 컴퓨터로 `my_data` 폴더를 복사해 3단계를 실행합니다. |
-| `CUDA out of memory` | 3단계 명령 끝에 `--batch-size 2`를 붙입니다. |
-| `has no label file` | 해당 이미지의 `.txt` 파일이 `my_data/labels`에 있는지 확인합니다. 박스가 없는 이미지도 빈 `.txt`가 필요합니다. |
-| `No label file has been changed` | 2단계에서 저장했는지, 저장 위치가 `my_data/labels`인지 확인합니다. |
-| `no longer matches the model` | 클래스 순서가 바뀐 상태입니다. 2단계의 실행 명령을 그대로 썼는지 확인하세요. 이미 저장한 박스의 클래스도 다시 확인해야 합니다. |
-| 점수가 오르지 않음 | 고친 이미지를 더 넣거나 `--train-all`을 붙여 모델 전체를 학습합니다. |
+| `LabelImg is not installed yet` | 위의 LabelImg 설치 명령을 실행합니다. |
+| `This computer has no screen` | 서버에서는 LabelImg를 열 수 없습니다. `my_data`를 내 컴퓨터로 복사해 고친 뒤 다시 옮기세요. |
+| `No NVIDIA GPU found` | `my_data`를 GPU 컴퓨터로 옮겨 3단계를 실행합니다. CPU로 하려면 명령 끝에 `--device cpu --batch-size 2`를 붙입니다. |
+| `CUDA out of memory` | `python finetune.py train --data my_data --batch-size 2`를 실행합니다. |
+| `No label file has been changed` | 고친 내용이 저장되지 않았습니다. 2단계에서 저장했는지 확인하세요. |
+| `no longer matches the model` | 이름 목록의 순서가 바뀌었습니다. 메뉴의 2번으로 LabelImg를 열었는지 확인하고, 저장한 박스의 이름도 다시 확인하세요. |
+| `is not used in any training image` | 새 이름이 붙은 이미지가 학습용에 없습니다. 그 물건이 나온 이미지를 더 넣고 박스를 그리세요. |
+| 점수가 오르지 않음 | 고친 이미지를 더 넣거나 `python finetune.py train --data my_data --train-all`을 실행합니다. |
 
-이미지를 추가하려면 1단계를 다시 실행하세요. 이미 라벨이 있는 이미지는 덮어쓰지 않습니다. 이어서 2단계를 다시 하면 됩니다.
+## 더 알고 싶다면
+
+메뉴 대신 명령을 직접 쓸 수도 있습니다. 옵션은 `python finetune.py train -h`로 볼 수 있습니다.
+
+```bash
+python finetune.py prelabel --source my_images --data my_data
+labelImg my_data/images my_data/classes.txt my_data/labels
+python finetune.py train --data my_data
+```
+
+- 이미지는 학습 60%, 검증 20%, 시험 20%로 나뉘고 `split.json`에 저장됩니다. 다시 학습해도 시험 이미지는 바뀌지 않으며, 나중에 넣은 이미지는 학습에만 쓰입니다.
+- LabelImg 대신 다른 프로그램을 써도 됩니다. YOLO 형식으로 저장하고, 이름 순서를 `my_data/classes.txt`와 똑같이 맞추세요. 웹 서비스를 쓴다면 이미지가 외부에 공개되지 않는지 먼저 확인하세요.

@@ -368,8 +368,9 @@ include the full error message you saw in the terminal.
 
 ## 11. Adapting HerbPAI to your collection
 
-*Optional.* If HerbPAI often makes mistakes on your images, you can train it
-further on about 100 images whose boxes you have corrected in **LabelImg**, a
-free program. The training step needs an NVIDIA GPU.
+*Optional.* If HerbPAI makes the same mistakes on many of your images, you can
+correct the boxes in **LabelImg**, a free program, and train it further. An
+NVIDIA GPU is recommended for training.
 
-Follow the separate guide: **[English](FINETUNE_EN.md)** · **[한국어](FINETUNE_KO.md)**
+- When you have images from a new collection: **[English](NEW_DATA_EN.md)** · **[한국어](NEW_DATA_KO.md)**
+- Fine-tuning step by step: **[English](FINETUNE_EN.md)** · **[한국어](FINETUNE_KO.md)**

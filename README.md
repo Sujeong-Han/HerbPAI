@@ -235,23 +235,20 @@ see the next section.
 
 ## Adapting HerbPAI to your collection
 
-Fine-tune the model with a small set of corrected images (about 100 is a good
-start). You correct the boxes in [LabelImg](https://pypi.org/project/labelImg/),
-a free program that keeps your images on your own computer. Training needs an
-NVIDIA GPU.
+HerbPAI often works on a new collection as it is. If the same mistakes recur,
+correct the boxes in [LabelImg](https://pypi.org/project/labelImg/), a free
+program that keeps your images on your own computer, and fine-tune the model:
 
 ```bash
-# 1. Draft the labels with the current model
-python finetune.py prelabel --source my_images --data my_data
-
-# 2. Correct the boxes in LabelImg (installed separately, see the guide)
-labelImg my_data/images my_data/classes.txt my_data/labels
-
-# 3. Fine-tune, then compare the model before and after
-python finetune.py train --data my_data
+python finetune.py
 ```
 
-Step-by-step guide: **[English](docs/FINETUNE_EN.md)** · **[한국어](docs/FINETUNE_KO.md)**
+This opens a menu that guides you through three steps: add your images, correct
+the boxes, then train and compare the model before and after. An NVIDIA GPU is
+recommended for training; a CPU works for a small trial.
+
+- Start here if you have images from a new collection (no programming needed): **[English](docs/NEW_DATA_EN.md)** · **[한국어](docs/NEW_DATA_KO.md)**
+- Fine-tuning step by step: **[English](docs/FINETUNE_EN.md)** · **[한국어](docs/FINETUNE_KO.md)**
 
 ---
 

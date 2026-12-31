@@ -1,113 +1,111 @@
 # Adapting HerbPAI to your collection (fine-tuning)
 
-If the default model does not work well on your herbarium images, you can train it further on about 100 images whose labels you have corrected. No programming is needed: copy and paste the commands below.
+> Not sure whether you need training? Read [When you have images from a new collection](NEW_DATA_EN.md) first.
 
-## Check first
-
-Run the default model on about 20 images. If you are happy with the results, you do not need fine-tuning.
+If HerbPAI often makes mistakes on your images, you can correct its boxes and teach it again. No programming is needed. There is **one command to remember**:
 
 ```bash
-python detect_dual.py --weights best.pt --source my_images --name check
+python finetune.py
 ```
 
-## What you need
+It shows a menu and tells you what to do next. You can stop at any time and run it again to continue.
 
-- **About 100 original specimen images.** Use the originals, not images already processed by HerbPAI. Include a variety of the images that fail.
-- **A computer with an NVIDIA GPU.** Only step 3 (training) needs it. Steps 1 and 2 work on an ordinary laptop.
-- **HerbPAI installed** as described in the [manual](MANUAL_EN.md). Then run this once in the HerbPAI folder:
+| Step | What happens | Computer |
+|---|---|---|
+| 1 | You add images and the model draws boxes | any laptop |
+| 2 | You correct the wrong boxes | any laptop |
+| 3 | The model is trained and compared before and after | NVIDIA GPU recommended (a CPU works, but slowly) |
+
+## Before you start
+
+**Put the images for training in one folder.** Use the **originals**, not images already processed by HerbPAI. There is no fixed number, but the mistakes that recur should be well represented. You need at least 5 images, and the more you have, the more reliable the scores are.
+
+**Prepare the programs (once).** Install HerbPAI as described in the [manual](MANUAL_EN.md), then run this in the HerbPAI folder:
 
 ```bash
+conda activate herbpai
 git pull
 git lfs pull
 pip install -r requirements.txt
 ```
 
-## Step 1. Draft the labels
-
-Replace `my_images` with the folder that holds your original images.
-
-```bash
-python finetune.py prelabel --source my_images --data my_data
-```
-
-This saves the boxes found by the current model. Your original folder is not changed.
-
-```
-my_data/
-├── images/       copies of your images
-├── labels/       labels for you to correct
-├── prelabels/    the drafts, kept for reference (do not edit)
-└── classes.txt   the 12 class names (do not edit)
-```
-
-## Step 2. Correct the labels
-
-These instructions use **LabelImg**, a free program.
-
-**Install it (once).** LabelImg can crash while drawing boxes on recent Python versions, so install it in its own Python 3.9 environment.
+LabelImg, the program for correcting boxes, is installed separately:
 
 ```bash
 conda create -n labelimg python=3.9 -y
 conda activate labelimg
 pip install labelImg
-```
-
-**Start it.** Run this in the HerbPAI folder. It connects the images, the class list and the label folder in one go.
-
-```bash
-conda activate labelimg
-labelImg my_data/images my_data/classes.txt my_data/labels
-```
-
-**Correct the boxes.** The boxes from step 1 appear on each image. Check that the save-format button on the left shows `YOLO`, then go through the images.
-
-- Move or resize boxes that are in the wrong place.
-- Select false boxes and delete them (`Delete`).
-- **Draw boxes that are missing** (`W`). A missing box teaches the model that nothing is there.
-- Save (`Ctrl+S`, or `Cmd+S` on a Mac), then go to the next image (`D`). `A` goes back.
-
-When you are done, close LabelImg and return to the HerbPAI environment.
-
-```bash
 conda activate herbpai
 ```
 
-Do not add or rename classes. HerbPAI finds the plant by the class name `Specimen`.
+## Step 1. Add your images
 
-**Using another program?** Any tool that saves rectangular boxes in YOLO format will do. Keep the class order exactly as in `my_data/classes.txt`, and put the finished `.txt` files, named like the images, in `my_data/labels`. If you use a web service, first check that your images will not become public.
+```bash
+python finetune.py
+```
+
+When it asks for a folder, **drag your image folder into the terminal window** and press Enter. The model draws boxes and saves them in `my_data`. Your original images are not changed.
+
+You then see this menu:
+
+```
+40 images in .../my_data
+0 of them have corrected boxes
+
+  1  Add more images
+  2  Correct the boxes in LabelImg
+  3  Train and compare (a GPU is recommended)
+  4  Add a new name (for objects that no existing name describes)
+  q  Quit
+```
+
+## Step 2. Correct the boxes
+
+Choose **2** to open LabelImg, and correct the boxes as in this example.
+
+![Boxes drawn by the model, and after correction](images/finetune_labels.webp)
+
+On the left, the model mistook the grid in the background for a `Ruler` and a `Color_palette`. Those boxes were deleted, and the colour charts were redrawn at their real size.
+
+| To do this | Do this in LabelImg |
+|---|---|
+| Delete a wrong box | click it and press `Delete` |
+| Move or resize a box | drag the box or a corner |
+| **Draw a missing box** | press `W`, drag, and choose a name |
+| Change a wrong name | click the box and press `Ctrl+E` (`Cmd+E` on a Mac) |
+| Save | `Ctrl+S` (`Cmd+S` on a Mac) |
+| Next / previous image | `D` / `A` |
+
+Please note:
+
+- **Draw the missing boxes too.** A missing box teaches the model that nothing is there.
+- Save every image you correct.
+- Check that the save format on the left is `YOLO`.
+- Choose names from the list. If none fits, use option 4 of the menu to [add a new name](NEW_DATA_EN.md#if-no-name-fits-add-a-new-one).
+
+Close LabelImg when you are done. If the number of `corrected boxes` in the menu went up, your changes were saved.
 
 ## Step 3. Train and compare
 
-```bash
-python finetune.py train --data my_data
-```
+We recommend a computer with an NVIDIA GPU. If yours has none, copy the `my_data` folder into the HerbPAI folder on a GPU computer and run `python finetune.py` there. With about ten images, a CPU is also practical: see [CPU and GPU compared](NEW_DATA_EN.md#do-i-need-a-gpu).
 
-This one command:
+Choose **3**, and answer `y` if you have checked every image. Without a GPU, you are asked whether to train on the CPU. When training ends, you see the scores before and after.
 
-1. checks the labels for errors;
-2. splits the images into training (60%), validation (20%) and test (20%) sets;
-3. scores the original model;
-4. fine-tunes it;
-5. scores the new model and compares the two.
-
-Test images are never used for training. The split is saved in `split.json` and reused in later runs. Images added later go to the training set only.
-
-## Step 4. Use the new model
-
-The results are in `my_data/runs/finetune/`. Later runs create new folders: `finetune2`, `finetune3`, and so on.
-
-| File | Content |
+| Message | What it means |
 |---|---|
-| `herbpai_finetuned.pt` | the new model |
-| `comparison.csv` | scores before and after |
+| `scored higher overall` | It improved. Try the new model. |
+| `scored about the same` | Little changed. Keep the original model, or add more corrected images. |
+| `scored lower` | It got worse. Keep the original model. |
 
-If `mAP50-95` went up, try the new model. Scores range from 0 to 1, and higher is better.
+The score (`mAP50-95`) runs from 0 to 1, and higher is better. It is measured on the 20% of images that were not used for training. With few images it can change by chance, so look at the output images as well.
+
+## Use the new model
 
 ```bash
 python detect_dual.py --weights my_data/runs/finetune/herbpai_finetuned.pt --source my_images --name result
 ```
 
-If the score did not go up, keep using `best.pt`. With few test images a small difference may be due to chance, so look at the output images as well.
+Replace `my_images` with the folder you want to process. The scores are saved in `my_data/runs/finetune/comparison.csv`. Later runs create `finetune2`, `finetune3`, and so on.
 
 ## Troubleshooting
 
@@ -115,11 +113,24 @@ If the score did not go up, keep using `best.pt`. With few test images a small d
 |---|---|
 | `only a Git LFS pointer` | Run `git lfs install`, then `git lfs pull`. |
 | `No module named 'pkg_resources'` | Run `pip install "setuptools<81"`. |
-| `No NVIDIA GPU found` | Copy `my_data` to a computer with a GPU and run step 3 there. |
-| `CUDA out of memory` | Add `--batch-size 2` to the step 3 command. |
-| `has no label file` | Check that the image has a `.txt` file in `my_data/labels`. An image without boxes still needs an empty one. |
-| `No label file has been changed` | Check that you saved your changes in step 2, and that they went to `my_data/labels`. |
-| `no longer matches the model` | The class order has changed. Check that you started the tool exactly as shown in step 2, and re-check the classes of boxes you already saved. |
-| The score did not improve | Add more corrected images, or add `--train-all` to train the whole model. |
+| `LabelImg is not installed yet` | Run the LabelImg installation commands above. |
+| `This computer has no screen` | LabelImg cannot open on a server. Copy `my_data` to your own computer, correct the boxes, and copy it back. |
+| `No NVIDIA GPU found` | Copy `my_data` to a GPU computer and run step 3 there. To use the CPU, add `--device cpu --batch-size 2` to the command. |
+| `CUDA out of memory` | Run `python finetune.py train --data my_data --batch-size 2`. |
+| `No label file has been changed` | Your corrections were not saved. Check that you saved them in step 2. |
+| `no longer matches the model` | The order of the names has changed. Open LabelImg through option 2 of the menu, and re-check the names of boxes you already saved. |
+| `is not used in any training image` | No training image shows the new name. Add images that show the object and draw its boxes. |
+| The score did not improve | Add more corrected images, or run `python finetune.py train --data my_data --train-all`. |
 
-To add images, run step 1 again. Images that already have labels are not overwritten. Then repeat step 2.
+## More details
+
+You can use separate commands instead of the menu. For all options, run `python finetune.py train -h`.
+
+```bash
+python finetune.py prelabel --source my_images --data my_data
+labelImg my_data/images my_data/classes.txt my_data/labels
+python finetune.py train --data my_data
+```
+
+- Images are split into training (60%), validation (20%) and test (20%) sets, saved in `split.json`. The test images stay the same in later runs, and images added later are used for training only.
+- You can use another labelling program. Save in YOLO format and keep the names in exactly the order of `my_data/classes.txt`. If you use a web service, first check that your images will not become public.
