@@ -372,5 +372,5 @@ include the full error message you saw in the terminal.
 correct the boxes in **LabelImg**, a free program, and train it further. An
 NVIDIA GPU is recommended for training.
 
-- When you have images from a new collection: **[English](NEW_DATA_EN.md)** · **[한국어](NEW_DATA_KO.md)**
+- Applying HerbPAI to a new collection: **[English](NEW_DATA_EN.md)** · **[한국어](NEW_DATA_KO.md)**
 - Fine-tuning step by step: **[English](FINETUNE_EN.md)** · **[한국어](FINETUNE_KO.md)**

@@ -1,8 +1,8 @@
-# Adapting HerbPAI to your collection (fine-tuning)
+# HerbPAI fine-tuning guide
 
-> Not sure whether you need training? Read [When you have images from a new collection](NEW_DATA_EN.md) first.
+> To decide whether fine-tuning is needed, read [Applying HerbPAI to a new collection](NEW_DATA_EN.md) first. It also explains the terms used here.
 
-If HerbPAI often makes mistakes on your images, you can correct its boxes and teach it again. No programming is needed. There is **one command to remember**:
+If the same detection errors recur in a new collection, you can correct the bounding boxes and train the model further. No programming knowledge is needed. Every step starts with this command:
 
 ```bash
 python finetune.py
@@ -12,13 +12,13 @@ It shows a menu and tells you what to do next. You can stop at any time and run 
 
 | Step | What happens | Computer |
 |---|---|---|
-| 1 | You add images and the model draws boxes | any laptop |
-| 2 | You correct the wrong boxes | any laptop |
-| 3 | The model is trained and compared before and after | NVIDIA GPU recommended (a CPU works, but slowly) |
+| 1 | You add images, and the model proposes bounding boxes | any laptop |
+| 2 | You correct the wrong bounding boxes | any laptop |
+| 3 | The model is fine-tuned, and its performance is compared before and after | NVIDIA GPU recommended (a CPU works, but slowly) |
 
 ## Before you start
 
-**Put the images for training in one folder.** Use the **originals**, not images already processed by HerbPAI. There is no fixed number, but the mistakes that recur should be well represented. You need at least 5 images, and the more you have, the more reliable the scores are.
+**Put the images for training in one folder.** Use the **originals**, not images already processed by HerbPAI. There is no fixed number, but the types of recurring errors should be well represented. You need at least 5 images, and the more you have, the more reliable the scores are.
 
 **Prepare the programs (once).** Install HerbPAI as described in the [manual](MANUAL_EN.md), then run this in the HerbPAI folder:
 
@@ -78,16 +78,16 @@ On the left, the model mistook the grid in the background for a `Ruler` and a `C
 
 Please note:
 
-- **Draw the missing boxes too.** A missing box teaches the model that nothing is there.
+- **Draw the missing boxes too.** Elements without a box are learned as background.
 - Save every image you correct.
 - Check that the save format on the left is `YOLO`.
-- Choose names from the list. If none fits, use option 4 of the menu to [add a new name](NEW_DATA_EN.md#if-no-name-fits-add-a-new-one).
+- Choose names from the list. If none fits, use option 4 of the menu to [add a new name](NEW_DATA_EN.md#44-adding-a-new-class).
 
 Close LabelImg when you are done. If the number of `corrected boxes` in the menu went up, your changes were saved.
 
 ## Step 3. Train and compare
 
-We recommend a computer with an NVIDIA GPU. If yours has none, copy the `my_data` folder into the HerbPAI folder on a GPU computer and run `python finetune.py` there. With about ten images, a CPU is also practical: see [CPU and GPU compared](NEW_DATA_EN.md#do-i-need-a-gpu).
+We recommend a computer with an NVIDIA GPU. If yours has none, copy the `my_data` folder into the HerbPAI folder on a GPU computer and run `python finetune.py` there. With about ten images, a CPU is also practical: see [CPU and GPU compared](NEW_DATA_EN.md#5-cpu-and-gpu).
 
 Choose **3**, and answer `y` if you have checked every image. Without a GPU, you are asked whether to train on the CPU. When training ends, you see the scores before and after.
 

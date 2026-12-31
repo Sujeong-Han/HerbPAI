@@ -1,179 +1,173 @@
-# When you have images from a new collection
+# Applying HerbPAI to a new collection
 
-HerbPAI **removes labels, rulers, stamps and similar objects from specimen images and keeps the plant**. It may miss objects it has never seen. When that happens, show it a few examples, **as you would show a new colleague**.
+HerbPAI is preprocessing software that detects and removes non-plant elements, such as labels, rulers and stamps, from herbarium specimen images and keeps the specimen region. Herbaria differ in label formats, backgrounds and imaging conditions, so some elements may not be detected in a collection that contains features absent from the original training data. In that case, the model can be adapted by annotating a small number of images and training it further (fine-tuning).
 
-**Even with 1,000 images, you do not need to teach it all of them.** Start with 30 to 50. HerbPAI does the rest.
+It is not necessary to annotate every image. For a collection of 1,000 images, for example, start with 30 to 50 representative images, and process the rest automatically with the adapted model.
 
-## The short version: five steps
+## Terms
 
-| Step | What happens | Who does it? |
-|---|---|---|
-| 1. Just try it | Run 10 images. If they come out clean, run the rest and **you are done.** | HerbPAI |
-| 2. Choose images | If the same object keeps remaining, copy 30 to 50 images into a new folder: many that went wrong, and some that worked. | you |
-| 3. Correct mistakes | HerbPAI draws a box around each object and names it. You correct only what is wrong. | you |
-| 4. Let it learn | HerbPAI learns from your corrections and shows the scores before and after. | HerbPAI |
-| 5. Run everything | The trained HerbPAI processes all your images. | HerbPAI |
-
-For steps 2 to 4, type the line below and follow the menu. Installation is described in the [fine-tuning guide](FINETUNE_EN.md#before-you-start).
-
-```bash
-python finetune.py
-```
-
-### How to correct mistakes
-
-Choose **2** in the menu. A program called LabelImg opens with the images and their boxes. You correct them with the mouse.
-
-| When | Do this |
+| Term | Meaning |
 |---|---|
-| A box is in the wrong place | click it and press `Delete` |
-| A box is too large or too small | drag its corners |
-| An object has no box | press `W`, draw a box and choose a name |
-| The name is wrong | click the box, press `Ctrl+E` (`Cmd+E` on a Mac) and choose another name |
-| The image is finished | save with `Ctrl+S` (`Cmd+S` on a Mac) and press `D` for the next image |
+| Model | The file that locates each element in an image. The default model is `best.pt`. |
+| Bounding box | A rectangle that marks the position of an element. |
+| Class | The type of an element. There are 12 default classes. The program calls them `names`. |
+| Annotation | Drawing bounding boxes and assigning classes to them. |
+| Fine-tuning | Training an existing model further on new data, starting from what it has already learned. |
 
-For each image, ask: **"Does every object that should be removed have a box?"** The whole sheet that carries the plant also needs one `Specimen` box. Do not draw boxes on the tape that holds the plant.
+## Overview
 
-### You decide on new names
+Four steps, CHECK, USE, TRY and ADAPT, determine whether fine-tuning is needed.
 
-For an object HerbPAI does not know, choose **4** in the menu and type a name.
-
-1. If one of the 12 existing names fits, use it. Add a new one only if none does.
-2. Do not use spaces (for example `Newspaper`, `Plastic_bag`).
-3. Always give the same object the same name. Mixing `Newspaper` and `News` confuses HerbPAI.
-4. Include several images that show the object. One or two are not enough to learn from.
-
-> **Example: newspaper strips.** HerbPAI mistook newspaper for a `Photo`. → Create `Newspaper` with option 4. → Change the name of the newspaper boxes with option 2. → Train with option 3. → From then on, HerbPAI finds and removes newspaper by itself.
-
-### Common questions
-
-- **Do I have to train it every time?** No. The trained model is saved as a file that you can keep using. Train again only when another unknown object appears.
-- **Does it start from scratch?** No. It keeps what it knows and learns only what is new.
-- **Are my original images changed?** No. HerbPAI works on copies.
-- **Do I need a GPU?** No, but with many images it makes training much faster. [More](#do-i-need-a-gpu)
-
----
-
-# Details
-
-This part gives the commands and explains how to decide. There are four steps for deciding whether HerbPAI needs to be taught.
-
-| Step | Question | What to do next |
+| Step | Description | Performed by |
 |---|---|---|
-| 1. CHECK | Do the images look like the existing examples? | similar: USE; unsure: TRY; clearly new elements: ADAPT |
-| 2. USE | – | use HerbPAI as it is |
-| 3. TRY | Does it clean a few images well? | yes: USE; the same mistake recurs: ADAPT |
-| 4. ADAPT | – | correct the wrong boxes and train |
+| CHECK | Compare the new images with the existing examples by eye. | user |
+| USE | If they are similar, use the default model as it is. | HerbPAI |
+| TRY | If this is unclear, process about ten images and inspect the results. | HerbPAI, user |
+| ADAPT | If there are clearly new elements, or if the same error recurs, fine-tune the model. | see below |
 
-## 1. CHECK: compare by eye
+ADAPT consists of the following steps.
 
-Put your images next to the examples in the [README](../README.md).
+| Order | Description | Performed by |
+|---|---|---|
+| 1. Image selection | Select training images, mainly those in which errors recur. | user |
+| 2. Automatic annotation | The existing model proposes bounding boxes and classes. | HerbPAI |
+| 3. Annotation review | Correct wrong bounding boxes and classes. | user |
+| 4. Fine-tuning and evaluation | Train on the corrected annotations and compare performance before and after. | HerbPAI |
+| 5. Full processing | Process all images with the adapted model. | HerbPAI |
 
-- Is the background different? (a grid, a dark board, wide empty scan margins)
-- Are there labels or notes of a new kind? (newspaper strips, handwritten slips)
-- Do the ruler or colour chart differ in shape, position or direction?
-- Are stamps or numbers in unusual places?
+## 1. CHECK: compare with the existing examples
 
-## 2. USE: run it as it is
+Compare your images with the examples in the [README](../README.md) and look for differences in:
+
+- the background (a grid, a dark board, wide empty scan margins);
+- labels or notes of a new kind (newspaper strips, handwritten slips);
+- the shape, position and direction of rulers and colour charts;
+- the position of stamps and numbers.
+
+## 2. USE: apply the default model
 
 ```bash
 python detect_dual.py --weights best.pt --source new_images --name new_result
 ```
 
-The results are saved in `runs/detect/new_result`.
+Replace `new_images` with the folder that contains your images. The results are saved in `runs/detect/new_result`.
 
-## 3. TRY: run a few images
+## 3. TRY: pilot inspection
 
-Choose about ten images that **cover the variety** in your collection and put them in a folder called `try_images`. If they come from several herbaria, take a few from each.
+Select about ten images that cover the variety in the collection and place them in a folder called `try_images`. If they come from several herbaria, include a few from each.
 
 ```bash
 python detect_dual.py --weights best.pt --source try_images --name try
 ```
 
-Look at the results in `runs/detect/try`. This is a visual check, not a measurement: you are looking for **mistakes that recur**.
+Inspect the results in `runs/detect/try`. This is a visual check for recurring errors, not a quantitative evaluation.
 
-| What you see | What to do |
+| Observation | Recommended action |
 |---|---|
-| Clean results | use it as it is (USE) |
-| Only one or two images are wrong | fix those by hand and use it as it is |
-| Labels or notes remain in several images | train (ADAPT) |
-| Plants are erased or cut off | train (ADAPT) |
+| All non-plant elements are removed | use the default model (USE) |
+| Errors occur in only one or two images | correct those by hand and use the default model |
+| Labels or notes remain in several images | fine-tune (ADAPT) |
+| Plants are erased or cut off | fine-tune (ADAPT) |
 
-## 4. ADAPT: correct and train
+## 4. ADAPT: fine-tuning
+
+The command below opens a menu that covers every step from adding images to training. See the [fine-tuning guide](FINETUNE_EN.md) for installation and a description of each screen.
 
 ```bash
 python finetune.py
 ```
 
-The menu guides you through adding images, correcting boxes and training. See the [fine-tuning guide](FINETUNE_EN.md) for details.
+### 4.1 Selecting training images
 
-### Which images should I choose?
+The number of images needed depends on the collection, and there is no fixed requirement. We suggest starting with 30 to 50 and adding more if the results call for it.
 
-There is no fixed number. Start with images that show the **mistakes that recurred in TRY**, and add some that already work, so that the model does not forget them. The program needs at least 5 images, but scores from only a few images are not reliable.
+- Give priority to images in which errors recurred during TRY.
+- Include some images that were processed correctly. This reduces the loss of performance on elements that the model already detects well.
+- The program requires at least 5 images, but evaluation results based on few images are not reliable.
 
-### Which name should I give a box?
+### 4.2 Reviewing the annotations
 
-First look for a name that fits among the 12.
+The automatic bounding boxes are drafts, so every image must be reviewed. Choose **2** in the menu to open LabelImg, which shows the images with their bounding boxes.
 
-| What is in the image | Name |
+| Situation | Action |
 |---|---|
-| the whole sheet that carries the plant | `Specimen` |
-| label with the species, locality and date | `Specimen_label` |
-| later determination labels or notes | `Annotation_label` |
+| A bounding box is in the wrong place | click it and press `Delete` |
+| A bounding box has the wrong size | drag its corners |
+| A bounding box is missing | press `W`, draw it and select a class |
+| The class is wrong | click the box and press `Ctrl+E` (`Cmd+E` on a Mac) to change it |
+| The image is finished | save with `Ctrl+S` (`Cmd+S` on a Mac) and press `D` for the next image |
+
+Check the following points:
+
+- Every element to be removed must have a bounding box. Elements without one are learned as background.
+- The whole mounting sheet must have one `Specimen` bounding box. Delete any `Specimen` box on empty space outside the sheet.
+- Do not annotate the tape that holds the plant. Removing it would also remove the plant information underneath.
+
+### 4.3 Assigning classes
+
+First check whether one of the 12 default classes applies.
+
+| Element | Class |
+|---|---|
+| the whole mounting sheet that bears the plant | `Specimen` |
+| specimen label with the species, locality and date | `Specimen_label` |
+| determination labels or notes added later | `Annotation_label` |
 | stamp of the institution | `Institutional_stamp` |
 | stamped or handwritten accession number | `DB_stamp` |
 | barcode | `Barcode` |
 | colour chart | `Color_palette` |
-| ruler; for a colour chart with a scale, draw both `Color_palette` and `Ruler` | `Ruler` |
+| ruler (for a colour chart with a scale, assign both `Color_palette` and `Ruler`) | `Ruler` |
 | photo, envelope, map, tag | `Photo`, `Envelope`, `Map`, `Tag` |
 
-- **Do not draw boxes on the tape** that holds the plant. Removing it would also remove the plant underneath.
-- If empty space outside the sheet was marked as `Specimen`, delete that box.
-- Give the same kind of object the same name in every image.
+### 4.4 Adding a new class
 
-### If no name fits: add a new one
+If none of the default classes describes an element, you can define a new one. Choose **4** in the menu and enter the class name.
 
-For example, **newspaper strips** with writing on them do not fit any of the 12 names. In that case, add a name.
+1. Add a class only if no default class applies.
+2. Do not use spaces in the name (for example `Newspaper`, `Plastic_bag`).
+3. Always assign the same class to the same kind of element. If names such as `Newspaper` and `News` are mixed, they are learned as different classes.
+4. Prepare enough images that contain the element. A new class needs more examples than an existing one.
 
-1. Run `python finetune.py`, choose **4** and type the name, without spaces (for example `Newspaper`).
-2. Choose **2** to open LabelImg. The new name is at the end of the list.
-3. Draw boxes on the newspaper strips and give them the new name. If the model marked them with another name, change it.
+What the model has learned about the 12 default classes is kept as the starting point for fine-tuning. Elements detected as a new class are also removed from the output images. Do not change the order of the existing classes in `classes.txt`.
 
-Good to know:
+> **Example: newspaper strips.** Suppose that newspaper strips with writing on them are wrongly detected as `Photo`. Add a `Newspaper` class with option 4, change the class of the affected bounding boxes to `Newspaper` with option 2, and fine-tune the model with option 3. The adapted model then detects newspaper strips in later images as `Newspaper` and removes them.
 
-- What the model learned about the first 12 names is kept. Only the new name is added.
-- A new name needs **more examples** than an existing one. Include as many images as you can that show the object.
-- Objects found under a new name are also removed from the output images.
-- Do not change the order of the existing names in `classes.txt`.
+### 4.5 Checking the results and processing all images
 
-### After training
-
-1. Look at the scores before and after. The new model is `my_data/runs/finetune/herbpai_finetuned.pt`.
-2. Run the images from TRY again with the new model and compare them by eye.
-3. Run a few images from your earlier collections too. If they got worse, keep using `best.pt` for those. You can keep both models.
-4. If you are happy with it, process all your images with the new model. Replace `new_images` with the folder that holds them.
+1. Compare the performance scores before and after fine-tuning. The new model is saved as `my_data/runs/finetune/herbpai_finetuned.pt`.
+2. Process the images from TRY again with the new model and compare the results by eye.
+3. Process a few images from your earlier collections to check that performance is maintained. If the results are worse, keep using `best.pt` for those collections.
+4. If the results are satisfactory, process all images.
 
    ```bash
    python detect_dual.py --weights my_data/runs/finetune/herbpai_finetuned.pt --source new_images --name final
    ```
 
-5. If a new mistake recurs, correct those images, add them and train again.
+5. If new errors recur, add the affected images to the training data and repeat the procedure from 4.2.
 
-## Do I need a GPU?
+## 5. CPU and GPU
 
-No. **The steps are the same; only the time differs.** A GPU matters when you train on many images.
+Fine-tuning is possible on both a CPU and a GPU, and the procedure is the same. The difference is the training time.
 
-| | CPU (ordinary laptop) | NVIDIA GPU |
+| Task | CPU (ordinary laptop) | NVIDIA GPU |
 |---|---|---|
-| Processing images, drafting boxes | works | faster |
-| Correcting boxes in LabelImg | works | not needed (servers usually have no screen, so do this on your own computer) |
-| Training | works, but slowly | recommended |
+| Image processing, automatic annotation | possible | possible (faster) |
+| Annotation review | possible | not needed (done on a personal computer with a screen) |
+| Fine-tuning | possible, but slow | recommended |
 | Training command | `python finetune.py train --data my_data --device cpu --batch-size 2` | `python finetune.py train --data my_data` |
-| Good for | a trial with about ten images | building a real model from dozens of images or more |
+| Suitable scale | a trial with about ten images | dozens of images or more |
 
-We measured these times with 10 images (6 for training) on a server with 2 CPU cores. Yours will differ.
+Fine-tuning with 10 images (6 for training) took about 13 minutes on a server with 2 CPU cores. At the same speed, we estimate up to about 5 hours for 100 images. The actual time depends on the computer.
 
-- Whole training: **about 13 minutes** (about 36 seconds per pass over the images)
-- At that speed, 100 images could take **up to about 5 hours** by our estimate. Use a GPU in that case.
+For larger numbers of images, we recommend reviewing the annotations on a personal computer and then copying the `my_data` folder to a GPU computer for training. Macs have no NVIDIA GPU, so they train on the CPU.
 
-We suggest that you **correct the boxes on your laptop, then copy `my_data` to a GPU computer for training only**. Macs have no NVIDIA GPU, so they train on the CPU.
+## 6. Frequently asked questions
+
+**Is fine-tuning needed every time there are new images?**
+No. The adapted model is saved as a file and can be reused. Fine-tune again only when new elements appear or the same error recurs.
+
+**Does fine-tuning retrain the model from scratch?**
+No. It starts from what the existing model has learned and trains only on the new data. The original training images are not needed.
+
+**Are the original images changed?**
+No. All steps work on copies, and the original images remain unchanged.

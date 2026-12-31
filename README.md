@@ -247,7 +247,7 @@ This opens a menu that guides you through three steps: add your images, correct
 the boxes, then train and compare the model before and after. An NVIDIA GPU is
 recommended for training; a CPU works for a small trial.
 
-- Start here if you have images from a new collection (no programming needed): **[English](docs/NEW_DATA_EN.md)** · **[한국어](docs/NEW_DATA_KO.md)**
+- Applying HerbPAI to a new collection (start here; no programming knowledge needed): **[English](docs/NEW_DATA_EN.md)** · **[한국어](docs/NEW_DATA_KO.md)**
 - Fine-tuning step by step: **[English](docs/FINETUNE_EN.md)** · **[한국어](docs/FINETUNE_KO.md)**
 
 ---
